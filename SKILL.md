@@ -38,19 +38,22 @@ If missing, create it with this default template:
 Use `scripts/deploy.sh <host> <user> <arch> [ssh_key]`.
 
 Expected behavior:
-- Resolve latest release from `EricGrill/picoclaw` GitHub releases
-- Select architecture asset (`amd64`, `arm64`, `riscv64`)
+- Resolve latest release from `sipeed/picoclaw` GitHub releases
+- Select architecture asset (`amd64`, `arm64`, `riscv64`) and verify its checksum
 - Install binary remotely to `~/.local/bin/picoclaw`
-- Create `~/.picoclaw/.env` with provider + API key env value
 - Run `picoclaw onboard`
+- Write the model to `~/.picoclaw/config.json` and the API key to `~/.picoclaw/.security.yml`
+- Stop without changes if the host already has its own PicoClaw install
 
 Required envs before deploy:
 - `ANTHROPIC_API_KEY` (default) or whichever env is set by `defaults.api_key_env`
 - Optional: `PROVIDER` (defaults to `anthropic`)
 - Optional: `API_KEY_ENV` override
+- Optional: `MODEL`, `API_BASE`, `PICOCLAW_VERSION`
+- Optional: `ALLOW_HOST_ACCESS=1` for tasks that read files outside the workspace. Ask the user first.
 
 ## 3) Dispatch one-shot work
-Use `scripts/dispatch.sh <host> <user> <task> [timeout_seconds]`.
+Use `scripts/dispatch.sh <host> <user> <task> [timeout_seconds] [--teardown]`.
 
 Behavior:
 - SSH into host
@@ -78,10 +81,10 @@ For single tasks:
 If selected host is missing PicoClaw, run deploy first.
 
 ## 6) Teardown (optional)
-To remove PicoClaw after one-shot jobs:
+To remove PicoClaw, its workspace and the stored API key after a job, even if the job fails:
 
 ```bash
-ssh -i ~/.ssh/id_rsa eric@HOST 'rm -f ~/.local/bin/picoclaw ~/.picoclaw/.env'
+scripts/dispatch.sh HOST eric "TASK" 120 --teardown
 ```
 
 Use teardown only when explicitly requested or for strict ephemeral execution workflows.
