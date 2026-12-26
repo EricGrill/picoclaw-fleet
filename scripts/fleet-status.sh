@@ -19,16 +19,16 @@ fi
 printf "%-16s %-22s %-12s %-12s %s\n" "NAME" "HOST" "SSH" "PICOCLAW" "DETAILS"
 printf "%-16s %-22s %-12s %-12s %s\n" "----------------" "----------------------" "------------" "------------" "------------------------------"
 
-while IFS=$'\t' read -r NAME HOST USER ARCH SSH_KEY; do
+while IFS=$'\t' read -r NAME HOST USER _ARCH SSH_KEY; do
   [[ -z "$HOST" ]] && continue
   SSH_OPTS=("-o" "BatchMode=yes" "-o" "ConnectTimeout=6")
   if [[ -n "$SSH_KEY" && "$SSH_KEY" != "null" ]]; then
     SSH_OPTS+=("-i" "${SSH_KEY/#\~/$HOME}")
   fi
 
-  if ssh "${SSH_OPTS[@]}" "${USER}@${HOST}" "echo ok" >/dev/null 2>&1; then
+  if ssh -n "${SSH_OPTS[@]}" "${USER}@${HOST}" "echo ok" >/dev/null 2>&1; then
     SSH_STATUS="reachable"
-    if ssh "${SSH_OPTS[@]}" "${USER}@${HOST}" 'command -v picoclaw >/dev/null 2>&1 || [[ -x "$HOME/.local/bin/picoclaw" ]]' >/dev/null 2>&1; then
+    if ssh -n "${SSH_OPTS[@]}" "${USER}@${HOST}" 'command -v picoclaw >/dev/null 2>&1 || [[ -x "$HOME/.local/bin/picoclaw" ]]' >/dev/null 2>&1; then
       PICO_STATUS="installed"
       DETAIL="ready"
     else

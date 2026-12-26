@@ -46,8 +46,8 @@ jobs:
       
       - name: Check config files
         run: |
-          echo "Checking config files are valid YAML..."
-          for config in config/*.yaml; do
-            python3 -c "import yaml; yaml.safe_load(open('$config'))" || exit 1
-            echo "✓ $config is valid YAML"
+          echo "Checking config files are valid JSON..."
+          for config in config/*.json; do
+            python3 -m json.tool "$config" > /dev/null || exit 1
+            echo "✓ $config is valid JSON"
           done

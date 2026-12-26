@@ -31,7 +31,12 @@ ANTHROPIC_API_KEY=... ./scripts/deploy.sh 192.168.50.57 eric arm64 ~/.ssh/id_rsa
 
 # 3) Run one-shot task
 ./scripts/dispatch.sh 192.168.50.57 eric "Summarize the last 24h syslog events" 120
+
+# 4) Run a task, then remove PicoClaw and the API key from the host
+./scripts/dispatch.sh 192.168.50.57 eric "Report disk usage" 120 --teardown
 ```
+
+PicoClaw keeps its agent inside `~/.picoclaw/workspace` by default. Tasks that read system files, such as logs, need `ALLOW_HOST_ACCESS=1` when you run `deploy.sh`. That lets the agent use anything the SSH user can.
 
 ---
 
@@ -68,10 +73,10 @@ Example:
 | Feature | What it does |
 |---|---|
 | Fleet health checks | Reports host reachability + PicoClaw install state |
-| Zero-to-ready deploy | Pulls latest PicoClaw binary from GitHub releases by arch |
+| Zero-to-ready deploy | Pulls the latest [PicoClaw](https://github.com/sipeed/picoclaw) release by arch and verifies its checksum |
 | One-shot execution | Runs `picoclaw agent -m "task"` remotely and returns stdout |
 | Parallel fanout | Dispatches multiple tasks to multiple hosts concurrently |
-| Ephemeral teardown | Optionally removes PicoClaw after task completion |
+| Ephemeral teardown | `--teardown` removes PicoClaw, its workspace and the stored API key after the task |
 
 ---
 
@@ -79,11 +84,14 @@ Example:
 
 - `scripts/deploy.sh`
   - Usage: `deploy.sh <host> <user> <arch> [ssh_key]`
-  - Installs PicoClaw, writes `~/.picoclaw/.env`, runs `picoclaw onboard`
+  - Installs PicoClaw, runs `picoclaw onboard`, writes the model to `~/.picoclaw/config.json` and the API key to `~/.picoclaw/.security.yml` (mode 600)
+  - Optional environment: `PROVIDER`, `MODEL`, `API_KEY_ENV`, `API_BASE`, `PICOCLAW_VERSION`, `ALLOW_HOST_ACCESS`
+  - Stops without changing anything if the host already has its own PicoClaw install
 
 - `scripts/dispatch.sh`
-  - Usage: `dispatch.sh <host> <user> <task> [timeout_seconds]`
+  - Usage: `dispatch.sh <host> <user> <task> [timeout_seconds] [--teardown]`
   - Runs one-shot task with timeout and prints output
+  - `--teardown` cleans the host afterwards, even if the task fails or times out
 
 - `scripts/fleet-status.sh`
   - Usage: `fleet-status.sh [config_path]`
@@ -144,7 +152,15 @@ echo "=== Host B ==="; cat /tmp/b.out
 ## 🧹 Optional Teardown
 
 ```bash
-ssh eric@192.168.50.57 'rm -f ~/.local/bin/picoclaw ~/.picoclaw/.env'
+./scripts/dispatch.sh 192.168.50.57 eric "Report disk usage" 120 --teardown
+```
+
+This deletes `~/.picoclaw` (config, workspace, sessions and the API key) and `~/.local/bin/picoclaw`. It keeps the exit code of the task, and exits 14 if anything could not be removed. It only deletes installs made by `deploy.sh`.
+
+Files the agent wrote outside `~/.picoclaw` are not removed. If the host loses power or the script is killed with `kill -9`, teardown does not run. Clean up by hand:
+
+```bash
+ssh eric@192.168.50.57 'rm -rf ~/.picoclaw ~/.local/bin/picoclaw'
 ```
 
 ---
